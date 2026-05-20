@@ -1,0 +1,56 @@
+{
+  "name": "@soyaos/sdk",
+  "version": "0.1.0-alpha.0",
+  "description": "Official TypeScript SDK for SoyaOS — OpenAI-compatible inference client + typed control-plane client.",
+  "license": "MIT",
+  "author": "SoyaOS Contributors",
+  "homepage": "https://soyaos.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/soyaos/sdk-ts.git"
+  },
+  "bugs": {
+    "url": "https://github.com/soyaos/sdk-ts/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./control": {
+      "types": "./dist/control.d.ts",
+      "import": "./dist/control.js",
+      "require": "./dist/control.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "lint": "tsc --noEmit",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.6.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
