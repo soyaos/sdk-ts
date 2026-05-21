@@ -1,0 +1,94 @@
+name: Publish to npm
+
+# Triggered by publishing a GitHub Release. The release tag must look
+# like `v<semver>` (e.g. `v0.0.1`, `v0.1.0-alpha.0`) and match
+# `package.json#version` — mismatches fail the build before publish, so
+# we never push a tarball whose `version` disagrees with the git tag.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build only, skip npm publish"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  # id-token is reserved for future npm OIDC trusted publisher; harmless today.
+  id-token: write
+
+concurrency:
+  group: npm-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build + publish
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@soyaos/sdk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Node + npm registry auth
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://registry.npmjs.org"
+          # `npm publish` reads NODE_AUTH_TOKEN; setup-node wires the
+          # registry-url + token line into ~/.npmrc.
+          always-auth: true
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Verify package.json version matches release tag
+        if: github.event_name == 'release'
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          TAG_VERSION="${TAG_NAME#v}"
+          echo "package.json version: ${PKG_VERSION}"
+          echo "release tag version:  ${TAG_VERSION}"
+          if [ "${PKG_VERSION}" != "${TAG_VERSION}" ]; then
+            echo "::error::package.json version (${PKG_VERSION}) does not match release tag (${TAG_VERSION})"
+            exit 1
+          fi
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Build
+        run: bun run build
+
+      - name: Inspect tarball (sanity)
+        run: |
+          set -euo pipefail
+          npm pack --dry-run
+
+      - name: Publish to npm
+        if: github.event_name == 'release' || inputs.dry_run == false
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NODE_AUTH_TOKEN}" ]; then
+            echo "::error::NPM_TOKEN secret is empty; cannot publish."
+            exit 1
+          fi
+          # publishConfig.access=public lives in package.json, but pass
+          # --access public explicitly so the failure mode is obvious if
+          # someone strips it from the manifest later.
+          npm publish --access public --provenance=false

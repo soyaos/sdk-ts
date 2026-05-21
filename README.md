@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" alt="SoyaOS" width="120" height="120" />
+</p>
+
 # @soyaos/sdk
 
 Official **TypeScript SDK** for [SoyaOS](https://soyaos.ai) — usable from
@@ -75,6 +79,22 @@ console.log(resp.choices[0]?.message.content);
 `0.1.0-alpha.0` ships **types + signatures only**. Calls throw
 `NotImplementedError`. Real RPCs land in `0.1.0-alpha.1` — see
 [CHANGELOG.md](./CHANGELOG.md).
+
+## Deploy
+
+Publishing is wired up via `.github/workflows/publish.yml`: creating a
+GitHub Release with tag `v<x.y.z>` triggers a CI build + `npm publish`.
+The workflow refuses to publish if `package.json#version` disagrees
+with the tag, so version bumps are always explicit.
+
+One secret is required on this repo:
+
+| Secret      | Where it goes                                | Notes                                                       |
+| ----------- | -------------------------------------------- | ----------------------------------------------------------- |
+| `NPM_TOKEN` | Settings → Secrets and variables → Actions   | npm automation token with publish rights on `@soyaos/sdk`.  |
+
+Future enhancement: migrate to npm OIDC trusted publisher (no token).
+The workflow already requests `id-token: write` in anticipation.
 
 ## License
 
