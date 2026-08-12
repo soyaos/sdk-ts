@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" alt="SoyaOS" width="120" height="120" />
+  <img src="assets/logo.jpg" alt="SoyaOS" width="120" height="120" />
 </p>
 
 # @soyaos/sdk
@@ -10,11 +10,11 @@ Node 20+, Bun, Deno and modern browsers. Zero runtime dependencies.
 ## Install
 
 ```bash
-npm install @soyaos/sdk
+npm install @soyaos/sdk@0.1.0-alpha.0.1
 # or
-bun add @soyaos/sdk
+bun add @soyaos/sdk@0.1.0-alpha.0.1
 # or
-pnpm add @soyaos/sdk
+pnpm add @soyaos/sdk@0.1.0-alpha.0.1
 ```
 
 ## Two clients
@@ -51,7 +51,7 @@ const agents = await ctl.agents.list();
 `@soyaos/sdk` 是 SoyaOS 的官方 TypeScript SDK，30 秒上手：
 
 ```bash
-bun add @soyaos/sdk
+bun add @soyaos/sdk@0.1.0-alpha.0.1
 ```
 
 ```ts
@@ -71,30 +71,31 @@ console.log(resp.choices[0]?.message.content);
 ```
 
 `SoyaOSClient` 对齐 OpenAI 协议；`ControlClient` 用来管理 Agent、Key、
-订阅 Scope 事件。`0.1.0-alpha.0` 是签名占位，实际 RPC 调用会在
+订阅 Scope 事件。`0.1.0-alpha.0.1` 是签名占位，实际 RPC 调用会在
 `0.1.0-alpha.1` 接通。
 
 ## Status
 
-`0.1.0-alpha.0` ships **types + signatures only**. Calls throw
+`0.1.0-alpha.0.1` ships **types + signatures only**. Calls throw
 `NotImplementedError`. Real RPCs land in `0.1.0-alpha.1` — see
 [CHANGELOG.md](./CHANGELOG.md).
 
 ## Deploy
 
-Publishing is wired up via `.github/workflows/publish.yml`: creating a
-GitHub Release with tag `v<x.y.z>` triggers a CI build + `npm publish`.
+Publishing is wired up via `.github/workflows/publish.yml`: pushing a
+Git tag named `v<x.y.z>` triggers a CI build + `npm publish`.
 The workflow refuses to publish if `package.json#version` disagrees
 with the tag, so version bumps are always explicit.
 
-One secret is required on this repo:
-
-| Secret      | Where it goes                                | Notes                                                       |
-| ----------- | -------------------------------------------- | ----------------------------------------------------------- |
-| `NPM_TOKEN` | Settings → Secrets and variables → Actions   | npm automation token with publish rights on `@soyaos/sdk`.  |
-
-Future enhancement: migrate to npm OIDC trusted publisher (no token).
-The workflow already requests `id-token: write` in anticipation.
+The npm package trusts GitHub Actions from `soyaos/sdk-ts`, workflow
+`publish.yml`, and environment `npm`. Releases authenticate with OIDC, so the
+repository stores no long-lived npm publish token. Manual workflow runs build,
+test, and inspect the package without publishing it. OIDC permission exists only
+inside the tag-gated publish job. Prereleases use immutable version-specific
+SHA-256 dist-tags, and stable releases do the same. Repository rules prevent
+`v*` release tags from being updated or deleted, while the workflow rechecks the
+live tag before OIDC publication. Shared channels such as `latest` are promoted
+separately; until then, install an exact version as shown above.
 
 ## License
 

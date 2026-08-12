@@ -7,7 +7,15 @@ and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.1.0-alpha.0] — 2026-05-19
+## [0.1.0-alpha.0.1] — 2026-08-11
+
+### Changed
+
+- Migrated npm releases to GitHub Actions Trusted Publishing with OIDC.
+- Added a frozen Bun lockfile, public-surface tests, and the packaged logo.
+- Documented trunk-based development in `AGENTS.md`.
+
+## [0.1.0-alpha.0] — 2026-08-11
 
 ### Added
 
@@ -22,5 +30,6 @@ and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero runtime dependencies — the SDK relies on the platform `fetch`
   and is safe to use from Node 20+, Bun, Deno and browsers.
 
-[Unreleased]: https://github.com/soyaos/sdk-ts/compare/v0.1.0-alpha.0...HEAD
+[Unreleased]: https://github.com/soyaos/sdk-ts/compare/v0.1.0-alpha.0.1...HEAD
+[0.1.0-alpha.0.1]: https://github.com/soyaos/sdk-ts/compare/v0.1.0-alpha.0...v0.1.0-alpha.0.1
 [0.1.0-alpha.0]: https://github.com/soyaos/sdk-ts/releases/tag/v0.1.0-alpha.0

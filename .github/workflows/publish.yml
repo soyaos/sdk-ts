@@ -1,74 +1,49 @@
 name: Publish to npm
 
-# Triggered by publishing a GitHub Release. The release tag must look
-# like `v<semver>` (e.g. `v0.0.1`, `v0.1.0-alpha.0`) and match
-# `package.json#version` — mismatches fail the build before publish, so
-# we never push a tarball whose `version` disagrees with the git tag.
+# Builds every main-branch change and publishes only version tags. A tag must
+# look like `v<semver>` (e.g. `v0.0.1`, `v0.1.0-alpha.0`) and match
+# `package.json#version` — mismatches fail the build before publish, so we never
+# push a tarball whose `version` disagrees with the git tag.
 
 on:
-  release:
-    types: [published]
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: "Build only, skip npm publish"
-        type: boolean
-        default: true
 
 permissions:
   contents: read
-  # id-token is reserved for future npm OIDC trusted publisher; harmless today.
-  id-token: write
-
-concurrency:
-  group: npm-publish-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Build + publish
+  build:
+    name: Build + test
     runs-on: ubuntu-latest
-    environment:
-      name: npm
-      url: https://www.npmjs.com/package/@soyaos/sdk
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
 
-      - name: Setup Node + npm registry auth
-        uses: actions/setup-node@v4
+      - name: Setup Node
+        uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          node-version: "24"
           registry-url: "https://registry.npmjs.org"
-          # `npm publish` reads NODE_AUTH_TOKEN; setup-node wires the
-          # registry-url + token line into ~/.npmrc.
-          always-auth: true
+          package-manager-cache: false
 
       - name: Install dependencies
-        run: bun install
-
-      - name: Verify package.json version matches release tag
-        if: github.event_name == 'release'
-        env:
-          TAG_NAME: ${{ github.event.release.tag_name }}
-        run: |
-          set -euo pipefail
-          PKG_VERSION=$(node -p "require('./package.json').version")
-          TAG_VERSION="${TAG_NAME#v}"
-          echo "package.json version: ${PKG_VERSION}"
-          echo "release tag version:  ${TAG_VERSION}"
-          if [ "${PKG_VERSION}" != "${TAG_VERSION}" ]; then
-            echo "::error::package.json version (${PKG_VERSION}) does not match release tag (${TAG_VERSION})"
-            exit 1
-          fi
+        run: bun install --frozen-lockfile --registry=https://registry.npmjs.org
 
       - name: Typecheck
         run: bun run typecheck
+
+      - name: Test
+        run: bun test
 
       - name: Build
         run: bun run build
@@ -78,17 +53,146 @@ jobs:
           set -euo pipefail
           npm pack --dry-run
 
-      - name: Publish to npm
-        if: github.event_name == 'release' || inputs.dry_run == false
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Pack immutable release artifact
+        if: github.ref_type == 'tag'
         run: |
           set -euo pipefail
-          if [ -z "${NODE_AUTH_TOKEN}" ]; then
-            echo "::error::NPM_TOKEN secret is empty; cannot publish."
+          mkdir release
+          TARBALL=$(npm pack --json | node -e '
+            let input = "";
+            process.stdin.on("data", (chunk) => input += chunk);
+            process.stdin.on("end", () => process.stdout.write(JSON.parse(input)[0].filename));
+          ')
+          mv "${TARBALL}" release/package.tgz
+          cd release
+          sha256sum package.tgz > package.tgz.sha256
+
+      - name: Upload release artifact
+        if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdk-package-${{ github.sha }}
+          path: release/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90
+
+  release-guard:
+    name: Guard immutable release tag
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify live tag still points to this commit
+        env:
+          EVENT_COMMIT_SHA: ${{ github.sha }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          REMOTE_REFS=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" \
+            "refs/tags/${TAG_NAME}" "refs/tags/${TAG_NAME}^{}")
+          DIRECT_SHA=$(printf '%s\n' "${REMOTE_REFS}" | awk -v ref="refs/tags/${TAG_NAME}" '$2 == ref { print $1 }')
+          PEELED_SHA=$(printf '%s\n' "${REMOTE_REFS}" | awk -v ref="refs/tags/${TAG_NAME}^{}" '$2 == ref { print $1 }')
+          LIVE_COMMIT_SHA="${PEELED_SHA:-${DIRECT_SHA}}"
+          if [[ ! "${LIVE_COMMIT_SHA}" =~ ^[0-9a-f]{40}$ ]] || [[ "${LIVE_COMMIT_SHA}" != "${EVENT_COMMIT_SHA}" ]]; then
+            echo "::error::release tag ${TAG_NAME} no longer points to event commit ${EVENT_COMMIT_SHA}"
+            exit 1
+          fi
+
+  publish:
+    name: Publish
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    needs: release-guard
+    runs-on: ubuntu-latest
+    concurrency:
+      group: npm-publish-${{ github.ref }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      # Only this tag-gated job can request the short-lived npm OIDC identity.
+      id-token: write
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@soyaos/sdk
+    steps:
+      - name: Recheck immutable release tag
+        env:
+          EVENT_COMMIT_SHA: ${{ github.sha }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          REMOTE_REFS=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" \
+            "refs/tags/${TAG_NAME}" "refs/tags/${TAG_NAME}^{}")
+          DIRECT_SHA=$(printf '%s\n' "${REMOTE_REFS}" | awk -v ref="refs/tags/${TAG_NAME}" '$2 == ref { print $1 }')
+          PEELED_SHA=$(printf '%s\n' "${REMOTE_REFS}" | awk -v ref="refs/tags/${TAG_NAME}^{}" '$2 == ref { print $1 }')
+          LIVE_COMMIT_SHA="${PEELED_SHA:-${DIRECT_SHA}}"
+          if [[ ! "${LIVE_COMMIT_SHA}" =~ ^[0-9a-f]{40}$ ]] || [[ "${LIVE_COMMIT_SHA}" != "${EVENT_COMMIT_SHA}" ]]; then
+            echo "::error::release tag ${TAG_NAME} no longer points to event commit ${EVENT_COMMIT_SHA}"
+            exit 1
+          fi
+
+      - name: Download verified release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: sdk-package-${{ github.sha }}
+          path: release/
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+
+      - name: Install OIDC-capable npm
+        run: npm install --global npm@11.16.0
+
+      - name: Verify artifact and release tag
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum --check package.tgz.sha256
+          tar -xOf package.tgz package/package.json > package.json
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          TAG_VERSION="${TAG_NAME#v}"
+          echo "package.json version: ${PKG_VERSION}"
+          echo "release tag version:  ${TAG_VERSION}"
+          if [ "${PKG_VERSION}" != "${TAG_VERSION}" ]; then
+            echo "::error::package.json version (${PKG_VERSION}) does not match release tag (${TAG_VERSION})"
+            exit 1
+          fi
+
+      - name: Publish to npm
+        env:
+          EVENT_COMMIT_SHA: ${{ github.sha }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # Release tags are protected against updates/deletions by the
+          # repository ruleset. Re-read the live ref immediately before npm's
+          # OIDC exchange as defense in depth against a superseded event.
+          REMOTE_REFS=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" \
+            "refs/tags/${TAG_NAME}" "refs/tags/${TAG_NAME}^{}")
+          DIRECT_SHA=$(printf '%s\n' "${REMOTE_REFS}" | awk -v ref="refs/tags/${TAG_NAME}" '$2 == ref { print $1 }')
+          PEELED_SHA=$(printf '%s\n' "${REMOTE_REFS}" | awk -v ref="refs/tags/${TAG_NAME}^{}" '$2 == ref { print $1 }')
+          LIVE_COMMIT_SHA="${PEELED_SHA:-${DIRECT_SHA}}"
+          if [[ ! "${LIVE_COMMIT_SHA}" =~ ^[0-9a-f]{40}$ ]] || [[ "${LIVE_COMMIT_SHA}" != "${EVENT_COMMIT_SHA}" ]]; then
+            echo "::error::release tag ${TAG_NAME} no longer points to event commit ${EVENT_COMMIT_SHA}"
             exit 1
           fi
           # publishConfig.access=public lives in package.json, but pass
           # --access public explicitly so the failure mode is obvious if
           # someone strips it from the manifest later.
-          npm publish --access public --provenance=false
+          PKG_VERSION=$(node -p "require('./release/package.json').version")
+          NPM_DIST_TAG_PREFIX="release"
+          if [[ "${PKG_VERSION}" == *-* ]]; then
+            NPM_DIST_TAG_PREFIX="prerelease"
+          fi
+          # Use the full version hash so distinct valid SemVer strings cannot
+          # alias through punctuation normalization. Shared channels such as
+          # `latest` are promoted separately.
+          VERSION_SHA256=$(printf '%s' "${PKG_VERSION}" | sha256sum | awk '{ print $1 }')
+          NPM_DIST_TAG="${NPM_DIST_TAG_PREFIX}-sha256-${VERSION_SHA256}"
+          npm publish release/package.tgz --registry=https://registry.npmjs.org --access public --tag "${NPM_DIST_TAG}"

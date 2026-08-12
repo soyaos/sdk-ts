@@ -8,9 +8,11 @@
  * - {@link ControlClient} — a typed control-plane client (Agents, keys,
  *   Scope events).
  *
- * Both clients are stubs in `0.1.0-alpha.0`; methods throw
+ * Both clients are stubs in the `0.1.0-alpha.0.x` series; methods throw
  * {@link NotImplementedError}.
  */
+
+export const VERSION = "0.1.0-alpha.0.1";
 
 export {
   SoyaOSClient,
@@ -28,9 +30,7 @@ export class NotImplementedError extends Error {
   override readonly name = "NotImplementedError";
   constructor(method: string) {
     super(
-      `${method} is not implemented in 0.1.0-alpha.0 — see https://github.com/soyaos/sdk-ts for the alpha.1 roadmap.`,
+      `${method} is not implemented in ${VERSION} — see https://github.com/soyaos/sdk-ts for the alpha.1 roadmap.`,
     );
   }
 }
-
-export const VERSION = "0.1.0-alpha.0";
