@@ -195,4 +195,4 @@ jobs:
           # `latest` are promoted separately.
           VERSION_SHA256=$(printf '%s' "${PKG_VERSION}" | sha256sum | awk '{ print $1 }')
           NPM_DIST_TAG="${NPM_DIST_TAG_PREFIX}-sha256-${VERSION_SHA256}"
-          npm publish release/package.tgz --registry=https://registry.npmjs.org --access public --tag "${NPM_DIST_TAG}"
+          npm publish ./release/package.tgz --registry=https://registry.npmjs.org --access public --tag "${NPM_DIST_TAG}"

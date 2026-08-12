@@ -1,6 +1,6 @@
 {
   "name": "@soyaos/sdk",
-  "version": "0.1.0-alpha.0.1",
+  "version": "0.1.0-alpha.0.2",
   "description": "Official TypeScript SDK for SoyaOS — OpenAI-compatible inference client + typed control-plane client.",
   "license": "MIT",
   "author": "SoyaOS Contributors",

@@ -10,11 +10,11 @@ Node 20+, Bun, Deno and modern browsers. Zero runtime dependencies.
 ## Install
 
 ```bash
-npm install @soyaos/sdk@0.1.0-alpha.0.1
+npm install @soyaos/sdk@0.1.0-alpha.0.2
 # or
-bun add @soyaos/sdk@0.1.0-alpha.0.1
+bun add @soyaos/sdk@0.1.0-alpha.0.2
 # or
-pnpm add @soyaos/sdk@0.1.0-alpha.0.1
+pnpm add @soyaos/sdk@0.1.0-alpha.0.2
 ```
 
 ## Two clients
@@ -51,7 +51,7 @@ const agents = await ctl.agents.list();
 `@soyaos/sdk` 是 SoyaOS 的官方 TypeScript SDK，30 秒上手：
 
 ```bash
-bun add @soyaos/sdk@0.1.0-alpha.0.1
+bun add @soyaos/sdk@0.1.0-alpha.0.2
 ```
 
 ```ts
@@ -71,12 +71,12 @@ console.log(resp.choices[0]?.message.content);
 ```
 
 `SoyaOSClient` 对齐 OpenAI 协议；`ControlClient` 用来管理 Agent、Key、
-订阅 Scope 事件。`0.1.0-alpha.0.1` 是签名占位，实际 RPC 调用会在
+订阅 Scope 事件。`0.1.0-alpha.0.2` 是签名占位，实际 RPC 调用会在
 `0.1.0-alpha.1` 接通。
 
 ## Status
 
-`0.1.0-alpha.0.1` ships **types + signatures only**. Calls throw
+`0.1.0-alpha.0.2` ships **types + signatures only**. Calls throw
 `NotImplementedError`. Real RPCs land in `0.1.0-alpha.1` — see
 [CHANGELOG.md](./CHANGELOG.md).
 

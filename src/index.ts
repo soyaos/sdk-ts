@@ -12,7 +12,7 @@
  * {@link NotImplementedError}.
  */
 
-export const VERSION = "0.1.0-alpha.0.1";
+export const VERSION = "0.1.0-alpha.0.2";
 
 export {
   SoyaOSClient,

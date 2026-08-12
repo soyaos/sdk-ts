@@ -7,6 +7,13 @@ and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-alpha.0.2] — 2026-08-12
+
+### Fixed
+
+- Published the packed SDK tarball through npm Trusted Publishing using an
+  explicit local path, preventing npm from parsing it as a GitHub shorthand.
+
 ## [0.1.0-alpha.0.1] — 2026-08-11
 
 ### Changed
@@ -30,6 +37,7 @@ and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero runtime dependencies — the SDK relies on the platform `fetch`
   and is safe to use from Node 20+, Bun, Deno and browsers.
 
-[Unreleased]: https://github.com/soyaos/sdk-ts/compare/v0.1.0-alpha.0.1...HEAD
+[Unreleased]: https://github.com/soyaos/sdk-ts/compare/v0.1.0-alpha.0.2...HEAD
+[0.1.0-alpha.0.2]: https://github.com/soyaos/sdk-ts/compare/v0.1.0-alpha.0.1...v0.1.0-alpha.0.2
 [0.1.0-alpha.0.1]: https://github.com/soyaos/sdk-ts/compare/v0.1.0-alpha.0...v0.1.0-alpha.0.1
 [0.1.0-alpha.0]: https://github.com/soyaos/sdk-ts/releases/tag/v0.1.0-alpha.0
