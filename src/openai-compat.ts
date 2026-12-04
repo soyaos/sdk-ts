@@ -13,7 +13,7 @@ import { NotImplementedError } from "./index.js";
 export interface SoyaOSClientOptions {
   /** Base URL of a SoyaOS node, e.g. `https://api.soyaos.ai/v1`. */
   baseUrl: string;
-  /** API key issued via the Developer Portal or `soyaos auth keys create`. */
+  /** API key issued via the Developer Portal or `soya auth keys create`. */
   apiKey: string;
   /** Default request timeout in ms. */
   timeoutMs?: number;

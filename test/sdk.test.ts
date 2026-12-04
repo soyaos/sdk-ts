@@ -9,7 +9,7 @@ import {
 
 describe("public SDK surface", () => {
   test("exports the package version", () => {
-    expect(VERSION).toBe("0.1.0-alpha.0.2");
+    expect(VERSION).toBe("0.1.0-alpha.0.3");
   });
 
   test("validates required client options", () => {
